@@ -13,6 +13,7 @@
 import { handleUpdate } from './handlers.js';
 import { processQueue } from './processor.js';
 import { tgCall } from './telegram.js';
+import { timingSafeEqual, headerSecret } from './auth.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -22,8 +23,8 @@ export default {
       return handleWebhook(request, env, ctx);
     }
 
-    if (url.pathname === '/setwebhook') {
-      return handleSetWebhook(url, env);
+    if (url.pathname === '/setwebhook' && request.method === 'POST') {
+      return handleSetWebhook(request, url, env);
     }
 
     return new Response('KV-Dumper bot is running.');
@@ -43,7 +44,7 @@ async function handleWebhook(request, env, ctx) {
   if (!env.WEBHOOK_SECRET) {
     return new Response('WEBHOOK_SECRET is not configured.', { status: 500 });
   }
-  if (request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) {
+  if (!(await timingSafeEqual(request.headers.get('X-Telegram-Bot-Api-Secret-Token'), env.WEBHOOK_SECRET))) {
     return new Response('Forbidden', { status: 403 });
   }
 
@@ -60,11 +61,16 @@ async function handleWebhook(request, env, ctx) {
 }
 
 /** Re-register the webhook on Telegram's side. Protected by the shared secret. */
-async function handleSetWebhook(url, env) {
+async function handleSetWebhook(request, url, env) {
   if (!env.WEBHOOK_SECRET) {
     return new Response('WEBHOOK_SECRET is not configured.', { status: 500 });
   }
-  if (url.searchParams.get('secret') !== env.WEBHOOK_SECRET) {
+  // Secrets in URLs leak into logs and browser history — refuse them
+  // outright so the old pattern cannot silently keep working.
+  if (url.searchParams.has('secret')) {
+    return new Response('Send the secret in the x-webhook-secret header, not the URL.', { status: 400 });
+  }
+  if (!(await timingSafeEqual(headerSecret(request), env.WEBHOOK_SECRET))) {
     return new Response('Forbidden', { status: 403 });
   }
 

@@ -166,27 +166,40 @@ export async function listDeadLetters(env, limit) {
   return res.results || [];
 }
 
-/** Move dead-letter entries back into the pending queue, regrouping albums. */
-export async function restoreDeadLetters(env, limit = 100) {
-  const res = await env.db1
-    .prepare('SELECT id, type, content, caption, media_group_id FROM dead_letter ORDER BY id LIMIT ?')
-    .bind(limit)
-    .all();
-  const items = res.results || [];
-  if (!items.length) return 0;
+/**
+ * Move dead-letter entries back into the pending queue, regrouping albums.
+ * Processes in batches until the table is empty and deletes ONLY the rows
+ * it actually restored — entries beyond one batch are never silently lost.
+ * Each batch (inserts + deletes of the same ids) is one atomic db.batch().
+ */
+export async function restoreDeadLetters(env, batchSize = 100) {
+  let restored = 0;
+  for (;;) {
+    const res = await env.db1
+      .prepare('SELECT id, type, content, caption, media_group_id FROM dead_letter ORDER BY id LIMIT ?')
+      .bind(batchSize)
+      .all();
+    const items = res.results || [];
+    if (!items.length) break;
 
-  const statements = items.map(item =>
-    env.db1
-      .prepare(
-        `INSERT INTO queue (type, content, caption, media_group_id, status, retries, claimed_at, created_at)
-         VALUES (?, ?, ?, ?, 'pending', 0, 0, ?)`
-      )
-      .bind(item.type, item.content, item.caption || '', item.media_group_id || null, Date.now())
-  );
-  statements.push(env.db1.prepare('DELETE FROM dead_letter'));
+    const statements = items.map(item =>
+      env.db1
+        .prepare(
+          `INSERT INTO queue (type, content, caption, media_group_id, status, retries, claimed_at, created_at)
+           VALUES (?, ?, ?, ?, 'pending', 0, 0, ?)`
+        )
+        .bind(item.type, item.content, item.caption || '', item.media_group_id || null, Date.now())
+    );
+    const placeholders = items.map(() => '?').join(', ');
+    statements.push(
+      env.db1.prepare(`DELETE FROM dead_letter WHERE id IN (${placeholders})`).bind(...items.map(i => i.id))
+    );
 
-  await env.db1.batch(statements);
-  return items.length;
+    await env.db1.batch(statements);
+    restored += items.length;
+    if (items.length < batchSize) break;
+  }
+  return restored;
 }
 
 export async function clearDeadLetters(env) {

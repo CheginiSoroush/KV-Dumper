@@ -108,11 +108,14 @@ npx wrangler secret put WEBHOOK_SECRET   # با: openssl rand -hex 32 بسازی
 npm run deploy
 ```
 
-در نهایت وب‌هوک را ثبت کنید — این آدرس را در مرورگر باز کنید:
+در نهایت وب‌هوک را ثبت کنید — سکرت را در هدر بفرستید (هرگز در آدرس، چون در لاگ و تاریخچه مرورگر می‌ماند):
 
-```text
-https://kv-dumper.<your-subdomain>.workers.dev/setwebhook?secret=<WEBHOOK_SECRET>
+```bash
+curl -X POST https://kv-dumper.<your-subdomain>.workers.dev/setwebhook \
+  -H "x-webhook-secret: <WEBHOOK_SECRET>"
 ```
+
+> ⚠️ **مهاجرت:** نسخه‌های قدیمی `GET /setwebhook?secret=…` را قبول می‌کردند؛ حالا رد می‌شود. اگر از فرم آدرس استفاده کرده‌اید، `WEBHOOK_SECRET` را بچرخانید و با فرم هدر دوباره ثبت کنید.
 
 به بات پیام `/start` بدهید؛ پنل مدیریت با دکمه‌ها باز می‌شود. تمام! 🎉
 
@@ -174,7 +177,7 @@ https://kv-dumper.<your-subdomain>.workers.dev/setwebhook?secret=<WEBHOOK_SECRET
 | مسیر | متد | محافظت | کارکرد |
 |---|---|---|---|
 | `/webhook` | `POST` | هدر `X-Telegram-Bot-Api-Secret-Token` | دریافت آپدیت‌های تلگرام |
-| `/setwebhook?secret=…` | `GET` | پارامتر `secret` | ثبت/به‌روزرسانی وب‌هوک |
+| `/setwebhook` | `POST` | هدر `x-webhook-secret` (یا `Authorization: Bearer`) | ثبت/به‌روزرسانی وب‌هوک |
 | `/` | `GET` | عمومی | پیام «KV-Dumper bot is running.» |
 
 ## 🔄 استقرار خودکار (CI/CD)
@@ -198,7 +201,7 @@ npx wrangler secret put WEBHOOK_SECRET   # secret جدید برای وب‌هو�
 npm run deploy                           # انتشار نسخهٔ جدید
 ```
 
-سپس `wrangler.toml` محلی را مطابق `wrangler.toml.example` به‌روز کنید (ورودی `main` و بلوک `[triggers]`) و در پایان وب‌هوک را دوباره ثبت کنید: `/setwebhook?secret=<WEBHOOK_SECRET>`
+سپس `wrangler.toml` محلی را مطابق `wrangler.toml.example` به‌روز کنید (ورودی `main` و بلوک `[triggers]`) و در پایان وب‌هوک را با فرم هدر (بخش راه‌اندازی سریع) دوباره ثبت کنید؛ فرم قدیمی `?secret=` رد می‌شود و اگر استفاده کرده‌اید سکرت را بچرخانید
 
 ## 🧪 صحت‌سنجی
 

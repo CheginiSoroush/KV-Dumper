@@ -35,7 +35,9 @@ export const CMD = {
 export const CB = {
   CONFIRM_CLEAR: 'queue:clear:confirm',
   CANCEL_CLEAR: 'queue:clear:cancel',
-  RESTORE_DLQ: 'dlq:restore',
+  RESTORE_DLQ: 'dlq:restore:ask',
+  CONFIRM_RESTORE_DLQ: 'dlq:restore:confirm',
+  CANCEL_RESTORE_DLQ: 'dlq:restore:cancel',
   ASK_CLEAR_DLQ: 'dlq:clear:ask',
   CONFIRM_CLEAR_DLQ: 'dlq:clear:confirm',
   CANCEL_CLEAR_DLQ: 'dlq:clear:cancel',
