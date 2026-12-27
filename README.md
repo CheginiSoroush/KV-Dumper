@@ -48,7 +48,7 @@ KV-Dumper queues whatever you send it — photos, videos, text and albums — an
 | 🖼 | **Album support** | Members of a `media_group` are delivered together via `sendMediaGroup` |
 | 🔐 | **Secure webhook** | Validates the `X-Telegram-Bot-Api-Secret-Token` header; strangers get a `403` |
 | 🔁 | **Smart retries** | Temporary failures retry up to 3×; Telegram's 429 `retry_after` is honoured |
-| 🔥 | **Dead letter queue** | Permanent failures are stored with their cause for admin review & restore |
+| 🔥 | **Dead letter queue** | Permanent failures are stored with their cause for admin review & restore (with confirmation; restore never drops entries beyond one batch) |
 | 🚫 | **No duplicate sends** | Atomic `UPDATE ... RETURNING` claiming — each item reaches exactly one processor |
 | 📊 | **Stats & preview** | Pending, failures, today's and total sends + a preview of the last 5 items |
 | ⏹ | **Full control** | Start/stop flushing, purge with inline confirmation, master power switch |
@@ -108,11 +108,18 @@ npx wrangler secret put WEBHOOK_SECRET   # generate with: openssl rand -hex 32
 npm run deploy
 ```
 
-Finally register the webhook — open this URL in a browser:
+Finally register the webhook — send the secret in a header (never in the URL,
+where it would leak into logs and browser history):
 
-```text
-https://kv-dumper.<your-subdomain>.workers.dev/setwebhook?secret=<WEBHOOK_SECRET>
+```bash
+curl -X POST https://kv-dumper.<your-subdomain>.workers.dev/setwebhook \
+  -H "x-webhook-secret: <WEBHOOK_SECRET>"
 ```
+
+> ⚠️ **Migration:** older versions accepted `GET /setwebhook?secret=…`. That is
+> now rejected. If you ever used the URL form, rotate `WEBHOOK_SECRET`
+> (`wrangler secret put WEBHOOK_SECRET`) since it may sit in logs/history,
+> then re-register with the header form above.
 
 Send `/start` to your bot and the admin panel opens with its buttons. Done! 🎉
 
@@ -174,7 +181,7 @@ All in `src/constants.js` — no need to touch the logic:
 | Path | Method | Protection | Purpose |
 |---|---|---|---|
 | `/webhook` | `POST` | `X-Telegram-Bot-Api-Secret-Token` header | Receives Telegram updates |
-| `/setwebhook?secret=…` | `GET` | `secret` query param | Registers/updates the webhook |
+| `/setwebhook` | `POST` | `x-webhook-secret` header (or `Authorization: Bearer`) | Registers/updates the webhook |
 | `/` | `GET` | public | Returns "KV-Dumper bot is running." |
 
 ## 🔄 Continuous deployment (CI/CD)
@@ -198,7 +205,7 @@ npx wrangler secret put WEBHOOK_SECRET   # new webhook secret
 npm run deploy                           # ship the new version
 ```
 
-Then update your local `wrangler.toml` to match `wrangler.toml.example` (the `main` entry and the `[triggers]` block) and re-register the webhook: `/setwebhook?secret=<WEBHOOK_SECRET>`
+Then update your local `wrangler.toml` to match `wrangler.toml.example` (the `main` entry and the `[triggers]` block) and re-register the webhook with the header form shown in Quick start (the old `?secret=` URL form is rejected; rotate the secret if you used it)
 
 ## 🧪 Verification
 

@@ -9,3 +9,6 @@ wrangler.toml
 
 # Wrangler local state
 .wrangler/
+
+.env
+.env.*

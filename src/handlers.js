@@ -301,6 +301,29 @@ async function handleCallbackQuery(env, query) {
   const chatId = query.message && query.message.chat ? query.message.chat.id : null;
   const messageId = query.message ? query.message.message_id : null;
 
+  if (query.data === CB.RESTORE_DLQ) {
+    const total = await queue.deadLetterCount(env);
+    await tgCall(env, 'answerCallbackQuery', { callback_query_id: query.id });
+    await tgCall(env, 'editMessageText', {
+      chat_id: chatId,
+      message_id: messageId,
+      text: total
+        ? `♻️ هر ${total} مورد خطا به صف ارسال برگردند؟ دوباره برای ارسال تلاش می‌شود.`
+        : 'لیست خطاها خالی است.',
+      reply_markup: {
+        inline_keyboard: total
+          ? [
+              [
+                { text: '✅ بله، بازگردان', callback_data: CB.CONFIRM_RESTORE_DLQ },
+                { text: '❌ انصراف', callback_data: CB.CANCEL_RESTORE_DLQ },
+              ],
+            ]
+          : [],
+      },
+    });
+    return;
+  }
+
   if (query.data === CB.ASK_CLEAR_DLQ) {
     await tgCall(env, 'answerCallbackQuery', { callback_query_id: query.id });
     await tgCall(env, 'editMessageText', {
@@ -329,11 +352,14 @@ async function handleCallbackQuery(env, query) {
     case CB.CANCEL_CLEAR:
       text = 'انصراف داده شد؛ صف دست‌نخورده باقی ماند.';
       break;
-    case CB.RESTORE_DLQ: {
+    case CB.CONFIRM_RESTORE_DLQ: {
       const restored = await queue.restoreDeadLetters(env);
       text = restored > 0 ? `♻️ ${restored} مورد به صف ارسال بازگردانده شد.` : 'لیست خطاها خالی است.';
       break;
     }
+    case CB.CANCEL_RESTORE_DLQ:
+      text = 'انصراف داده شد؛ خطاها دست‌نخورده باقی ماندند.';
+      break;
     case CB.CONFIRM_CLEAR_DLQ: {
       const removed = await queue.clearDeadLetters(env);
       text = `🧹 ${removed} خطا پاک شد.`;
