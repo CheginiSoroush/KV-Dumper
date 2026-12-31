@@ -1,0 +1,25 @@
+# KV-Dumper — Dependabot version updates
+#
+# Opens weekly update pull requests for:
+#   • GitHub Actions — works with the SHA pinning in
+#     .github/workflows/*.yml because the "# vX.Y.Z" comments carry
+#     the version for Dependabot
+#   • npm dependencies (package.json / package-lock.json)
+#
+# Nothing is auto-merged or auto-deployed: every update is an ordinary
+# pull request that has to pass CI and review.
+# Managed at: Settings → Code security and analysis → Dependabot version updates
+
+version: 2
+updates:
+  # GitHub Actions used by .github/workflows/
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # npm dependencies (currently the wrangler dev dependency)
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"

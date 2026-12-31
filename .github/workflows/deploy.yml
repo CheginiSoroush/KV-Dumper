@@ -20,6 +20,11 @@ concurrency:
   group: deploy-production
   cancel-in-progress: true
 
+# Least privilege: the workflow only reads the repository in order to
+# deploy it — it never needs any write access.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy worker
@@ -31,7 +36,13 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        # Pinned to a full commit SHA; the trailing version comment lets
+        # Dependabot propose updates (see .github/dependabot.yml).
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # No step after this one talks to the GitHub API, so the
+          # checkout token is not persisted into the local git config.
+          persist-credentials: false
 
       - name: Check required secrets
         id: check
@@ -45,7 +56,9 @@ jobs:
 
       - name: Deploy with Wrangler
         if: steps.check.outputs.available == 'true'
-        uses: cloudflare/wrangler-action@v3
+        # Pinned to a full commit SHA; the trailing version comment lets
+        # Dependabot propose updates (see .github/dependabot.yml).
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
