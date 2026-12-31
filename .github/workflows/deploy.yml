@@ -38,7 +38,7 @@ jobs:
       - name: Checkout repository
         # Pinned to a full commit SHA; the trailing version comment lets
         # Dependabot propose updates (see .github/dependabot.yml).
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # No step after this one talks to the GitHub API, so the
           # checkout token is not persisted into the local git config.
