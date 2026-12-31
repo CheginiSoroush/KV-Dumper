@@ -195,6 +195,8 @@ All in `src/constants.js` — no need to touch the logic:
 
 Manual runs are available from the Actions tab (`workflow_dispatch`).
 
+> 📘 A complete, step-by-step guide — manual deploy, webhook registration with the secret in a header, verification checklist and secret rotation — lives in [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## ⬆️ Upgrading from v1
 
 The migration runs in place and keeps your existing data:
