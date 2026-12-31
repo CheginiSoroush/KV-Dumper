@@ -6,7 +6,7 @@
 **Fully serverless on Cloudflare Workers + D1**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.0.0-blueviolet)](../../releases)
+[![Version](https://img.shields.io/badge/version-2.0.1-blueviolet)](../../releases)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Database](https://img.shields.io/badge/Database-D1-orange)](https://developers.cloudflare.com/d1/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot_API-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
